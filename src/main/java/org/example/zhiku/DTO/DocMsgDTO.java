@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class DocMsgDTO {
+    private Long eventId;
+    private String eventType;
     private Long documentId;
     private Long kBaseId;
     private String fileType;

@@ -4,6 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.example.zhiku.entity.Message;
+
+import java.util.List;
 
 @Data   // 自动生成 Getter/Setter, toString, equals, hashCode
 @AllArgsConstructor  //生成全参构造函数
@@ -14,5 +17,5 @@ public class MsgVO {
     private Long conversationId;
     private String role;
     private String content;
-
+    private List<Message.RefChunk> referenceChunks;
 }

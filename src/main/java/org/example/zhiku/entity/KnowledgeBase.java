@@ -22,6 +22,7 @@ public class KnowledgeBase {
     private Long userId;
     private String name;
     private String description;
+    private Integer deleteStatus;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

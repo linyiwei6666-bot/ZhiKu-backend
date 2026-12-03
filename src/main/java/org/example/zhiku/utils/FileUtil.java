@@ -64,14 +64,46 @@ public class FileUtil {
         return name.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
-    public String readPdf(InputStream inputStream) throws IOException {
+    public static final class PdfExtractResult {
+        private final String text;
+        private final int pageCount;
 
-        try (PDDocument document = Loader.loadPDF(inputStream.readAllBytes())) {
-
-            PDFTextStripper stripper = new PDFTextStripper();
-
-            return stripper.getText(document);
+        public PdfExtractResult(String text, int pageCount) {
+            this.text = text == null ? "" : text;
+            this.pageCount = pageCount;
         }
+
+        public String getText() {
+            return text;
+        }
+
+        public int getPageCount() {
+            return pageCount;
+        }
+    }
+
+    public static int countNonWhitespace(String text) {
+        if (text == null || text.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (!Character.isWhitespace(text.charAt(i))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public PdfExtractResult extractPdf(InputStream inputStream) throws IOException {
+        try (PDDocument document = Loader.loadPDF(inputStream.readAllBytes())) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            return new PdfExtractResult(stripper.getText(document), document.getNumberOfPages());
+        }
+    }
+
+    public String readPdf(InputStream inputStream) throws IOException {
+        return extractPdf(inputStream).getText();
     }
 
     public String readDocx(InputStream inputStream) throws IOException {

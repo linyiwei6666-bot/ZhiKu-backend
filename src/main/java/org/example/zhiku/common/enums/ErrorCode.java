@@ -15,6 +15,7 @@ public enum ErrorCode {
     UNAUTHORIZED(10002, "未授权访问"),
     INVALID(10003, "授权无效"),
     DIR_CRE_ERROR(10004,"文件夹创建失败"),
+    MQ_MESSAGE_SEND_FAILED(10005, "MQ消息发送失败"),
 
     // 用户模块 20000-29999
     USER_NOT_FOUND(20001, "用户不存在或密码错误"),
@@ -29,11 +30,15 @@ public enum ErrorCode {
     DOCUMENT_SERVE_FAILED(30004, "文件保存失败"),
     DOCUMENT_READ_FAILED(30005, "文档读取失败"),
     DOCUMENT_IS_EMPTY(30006, "文档为空"),
+    DOCUMENT_ACCESS_DENIED(30007, "无法访问该文档"),
+    DOCUMENT_DELETE_FAILED(30008, "文件删除失败"),
+    DOCUMENT_TOO_LARGE(30009, "文件大小超过限制"),
 
     // 知识库模块 40000-49999
     KNOWLEDGE_BASE_NOT_FOUND(40001, "知识库不存在"),
     KNOWLEDGE_BASE_ACCESS_DENIED(40002, "无权访问该知识库"),
     KNOWLEDGE_BASE_ALREADY_EXISTS(40003, "知识库已存在"),
+    KNOWLEDGE_BASE_IS_DELETING(40004, "知识库正在删除"),
 
     //聊天模块 50000-59999
     CONVERSATION_ACCESS_DENIED(50001, "无权访问该聊天"),

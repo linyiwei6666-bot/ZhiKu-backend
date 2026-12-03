@@ -1,8 +1,10 @@
 package org.example.zhiku.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.example.zhiku.DTO.KBaseDTO;
 import org.example.zhiku.VO.KBaseVO;
+import org.example.zhiku.aop.Log;
 import org.example.zhiku.common.result.Result;
 import org.example.zhiku.interceptor.JwtInterceptor;
 import org.example.zhiku.service.KBaseService;
@@ -17,8 +19,9 @@ public class KBaseController {
     @Autowired
     private KBaseService kBaseService;
 
+    @Log("创建知识库")
     @PostMapping("/CreateKBase")
-    public ResponseEntity<Result<Boolean>> CreateKBase(@RequestBody KBaseDTO kBaseDTO, HttpServletRequest request) {
+    public ResponseEntity<Result<Boolean>> CreateKBase(@Valid @RequestBody KBaseDTO kBaseDTO, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute(JwtInterceptor.USER_ID_ATTRIBUTE);
         return ResponseEntity.ok(Result.success(kBaseService.CreateKBaseService(userId, kBaseDTO)));
     }
@@ -32,14 +35,16 @@ public class KBaseController {
         return ResponseEntity.ok(Result.success(kBaseService.UserKBaseService(userId)));
     }
 
+    @Log("删除知识库")
     @DeleteMapping("/DelKBase/{id}")
     public ResponseEntity<Result<Boolean>> DelKBase(@PathVariable Long id, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute(JwtInterceptor.USER_ID_ATTRIBUTE);
         return ResponseEntity.ok(Result.success(kBaseService.DelKBaseService(userId, id)));
     }
 
+    @Log("修改知识库")
     @PutMapping("/UpdKBase/{id}")
-    public ResponseEntity<Result<Boolean>> UpdKBase(@PathVariable Long id, @RequestBody KBaseDTO kBaseDTO, HttpServletRequest request) {
+    public ResponseEntity<Result<Boolean>> UpdKBase(@PathVariable Long id, @Valid @RequestBody KBaseDTO kBaseDTO, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute(JwtInterceptor.USER_ID_ATTRIBUTE);
         return ResponseEntity.ok(Result.success(kBaseService.UpdKBaseService(userId, id, kBaseDTO)));
     }

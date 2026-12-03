@@ -10,5 +10,6 @@ public interface DocService {
     List<ReadDocVO> ReadDocService(Long userId, Long kBaseId);
     Boolean CreDocService(Long userId, Long kBaseId, MultipartFile multipartFile);
     Boolean DelDocService(Long userId, Long id);
+    Boolean cleanupDoc(Long Id);
     Boolean ToChunkService(DocMsgDTO docMsgDTO);
 }

@@ -1,6 +1,7 @@
 package org.example.zhiku.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.example.zhiku.DTO.MsgDTO;
 import org.example.zhiku.VO.MsgVO;
 import org.example.zhiku.common.result.Result;
@@ -22,7 +23,7 @@ public class MsgController {
         return ResponseEntity.ok(Result.success(msgService.msgListService(userId, convId)));
     }
     @PostMapping("/chat/{convId}")
-    public ResponseEntity<Result<String>> chat(@PathVariable Long convId, @RequestBody MsgDTO msgDTO, HttpServletRequest request){
+    public ResponseEntity<Result<String>> chat(@PathVariable Long convId, @Valid @RequestBody MsgDTO msgDTO, HttpServletRequest request){
         Long userId = (Long) request.getAttribute(JwtInterceptor.USER_ID_ATTRIBUTE);
         return ResponseEntity.ok(Result.success(msgService.chatService(userId, convId, msgDTO)));
     }

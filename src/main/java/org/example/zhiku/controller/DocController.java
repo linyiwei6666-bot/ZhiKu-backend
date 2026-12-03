@@ -2,6 +2,7 @@ package org.example.zhiku.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.example.zhiku.VO.ReadDocVO;
+import org.example.zhiku.aop.Log;
 import org.example.zhiku.common.result.Result;
 import org.example.zhiku.interceptor.JwtInterceptor;
 import org.example.zhiku.service.DocService;
@@ -23,6 +24,7 @@ public class DocController {
         return ResponseEntity.ok(Result.success(docService.ReadDocService(userId, kBaseId)));
     }
 
+    @Log("上传文档")
     @PostMapping("/CreDocument/{kBaseId}")
     public ResponseEntity<Result<Boolean>> CreDocument(
             @PathVariable Long kBaseId,
@@ -35,6 +37,7 @@ public class DocController {
         return ResponseEntity.ok(Result.success(docService.CreDocService(userId, kBaseId, multipartFile)));
     }
 
+    @Log("删除文档")
     @DeleteMapping("/DelDocument/{id}")
     public ResponseEntity<Result<Boolean>> DelDocument(@PathVariable Long id, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute(JwtInterceptor.USER_ID_ATTRIBUTE);

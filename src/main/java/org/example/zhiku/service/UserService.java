@@ -7,4 +7,5 @@ import org.example.zhiku.VO.LoginVO;
 public interface UserService {
     LoginVO LoginService(LoginDTO loginDTO);
     Boolean RegisterService(RegisterDTO registerDTO);
+    Boolean LogoutService(Long userId);
 }

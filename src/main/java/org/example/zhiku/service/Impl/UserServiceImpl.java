@@ -59,4 +59,11 @@ public class UserServiceImpl implements UserService {
         userMapper.insert(user);
         return true;
     }
+
+    @Override
+    public Boolean LogoutService(Long userId) {
+        jwtUtil.deleteToken(userId);
+        return true;
+    }
 }
+

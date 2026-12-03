@@ -22,7 +22,10 @@ public class JwtUtil {
     @Value("${zhiku.jwt.ttl}")
     private long EXPIRATION;
 
-    @Value("${zhiku.redis.expire-days}")
+    /**
+     * 已不再单独使用。token 在 Redis 中的 TTL 与 jwt.ttl 对齐，避免 JWT 过期后 Redis 仍长期保留。
+     */
+    @Value("${zhiku.redis.expire-days:7}")
     private long EXPIRE_DAYS;
 
     public static final String TOKEN_PREFIX = "token:user:";
@@ -39,10 +42,11 @@ public class JwtUtil {
                 .sign(Algorithm.HMAC256(SECRET));
 
         //Expiration: 新版本包装时间和单位
+        // Redis TTL 与 JWT 过期时间保持一致（zhiku.jwt.ttl，单位毫秒）
         stringRedisTemplate.opsForValue().set(
                 TOKEN_PREFIX + userId,
                 token,
-                Expiration.from(EXPIRE_DAYS, TimeUnit.DAYS)
+                Expiration.from(EXPIRATION, TimeUnit.MILLISECONDS)
         );
 
         return token;

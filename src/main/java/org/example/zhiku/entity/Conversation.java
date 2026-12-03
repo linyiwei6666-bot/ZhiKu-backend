@@ -22,6 +22,7 @@ public class Conversation {
     private Long userId;
     private Long knowledgeBaseId;
     private String title;
+    private Integer deleteStatus;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

@@ -47,3 +47,8 @@ application-local.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Local uploaded documents (do not commit user files)
+upload/
+Uploads/
+uploads/

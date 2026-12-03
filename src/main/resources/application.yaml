@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: ZhiKu
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
   datasource:
     username: root
     password: ${MYSQL_PASSWORD}
@@ -21,6 +25,19 @@ spring:
     username: guest
     password: guest
     virtual-host: /ZhiKu
+    #发送时等交换机确认
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true            # 是否开启重试，默认 false
+          initial-interval: 2000ms # 第一次重试前的等待时间
+          multiplier: 2            # 每次重试间隔的倍数（指数退避）
+          max-interval: 10000ms    # 重试间隔的上限（防止间隔无限变大）
+          max-retries: 3           # 最多重试几次（不含第一次消费）
   ai:
     model:
       embedding: ollama
@@ -60,14 +77,28 @@ mybatis-plus:
 zhiku:
   jwt:
     secret: ${JWT_SECRET}
+    # 登录有效期 2 小时。Redis 中的 token TTL 与此对齐，避免 JWT 已过期但 Redis 仍保留 7 天。
     ttl: 7200000
   redis:
     expire-days: 7
   rabbitmq:
     document-queue-name: document.queue
     document-exchange-name: document.exchange
+    document-dlx-name: document.dlx
+    document-dlq-name: document.dlq
     chunk-queue-name: chunk.queue
     chunk-exchange-name: chunk.exchange
+    chunk-dlx-name: chunk.dlx
+    chunk-dlq-name: chunk.dlq
+    delete-queue-name: delete.queue
+    delete-exchange-name: delete.exchange
+    delete-dlx-name: delete.dlx
+    delete-dlq-name: delete.dlq
+  outbox:
+    max-retry: 8
+    batch-size: 20
+  upload:
+    max-file-size: 52428800
   chunk:
     chunk-size: 600
     overlap: 80

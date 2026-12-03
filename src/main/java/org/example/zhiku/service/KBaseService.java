@@ -9,5 +9,6 @@ public interface KBaseService {
     Boolean CreateKBaseService(Long userId, KBaseDTO kBaseDTO);
     List<KBaseVO> UserKBaseService(Long userId);
     Boolean DelKBaseService(Long userId, Long id);
+    Boolean CleanupDeletedKBase(Long kbaseId);
     Boolean UpdKBaseService(Long userId, Long id, KBaseDTO kBaseDTO);
 }

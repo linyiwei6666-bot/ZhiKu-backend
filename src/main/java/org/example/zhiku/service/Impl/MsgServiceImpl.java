@@ -1,10 +1,5 @@
 package org.example.zhiku.service.Impl;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
-import org.example.zhiku.DTO.ChunkMsgDTO;
 import org.example.zhiku.DTO.MsgDTO;
 import org.example.zhiku.VO.MsgVO;
 import org.example.zhiku.common.enums.ErrorCode;
@@ -13,6 +8,7 @@ import org.example.zhiku.dao.ConvMapper;
 import org.example.zhiku.dao.DocChunkMapper;
 import org.example.zhiku.dao.KBaseMapper;
 import org.example.zhiku.dao.MsgMapper;
+import org.example.zhiku.entity.Conversation;
 import org.example.zhiku.entity.DocumentChunk;
 import org.example.zhiku.entity.Message;
 import org.example.zhiku.service.MsgService;
@@ -27,12 +23,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 public class MsgServiceImpl implements MsgService {
+    private static final int HISTORY_LIMIT = 10;
+
     @Autowired
     private MsgMapper msgMapper;
     @Autowired
@@ -63,13 +63,18 @@ public class MsgServiceImpl implements MsgService {
 
     @Override
     public String chatService(Long userId, Long convId, MsgDTO msgDTO) {
-        if (convMapper.selectByUserIdAndId(userId, convId) == null) {
+        Conversation conversation = convMapper.selectByUserIdAndId(userId, convId);
+        if (conversation == null) {
             throw new BusinessException(ErrorCode.CONVERSATION_ACCESS_DENIED);
+        }
+        if (!Objects.equals(conversation.getKnowledgeBaseId(), msgDTO.getKBaseId())) {
+            throw new BusinessException(ErrorCode.KNOWLEDGE_BASE_ACCESS_DENIED);
         }
         if (kBaseMapper.selectByIdAndUserId(msgDTO.getKBaseId(), userId) == null){
             throw new BusinessException(ErrorCode.KNOWLEDGE_BASE_ACCESS_DENIED);
         }
         creUserMsgService(convId, msgDTO);
+        String history = buildHistoryPrompt(convId);
         //问题转换成向量并且搜索
         List<Document> documents = vectorStore.similaritySearch(
                 SearchRequest.builder()
@@ -78,6 +83,9 @@ public class MsgServiceImpl implements MsgService {
                         .topK(5)
                         .build()
         );
+        if (documents == null) {
+            documents = List.of();
+        }
         //内容拼接
         String context = documents.stream()
                 .map(Document::getText)
@@ -86,7 +94,10 @@ public class MsgServiceImpl implements MsgService {
         String prompt = """
         你是一个知识库问答助手。
         
-        请根据下面的知识库内容回答用户问题。
+        请根据下面的知识库内容和历史对话回答用户问题。
+        
+        【历史对话】
+        %s
         
         【知识库内容】
         %s
@@ -98,7 +109,8 @@ public class MsgServiceImpl implements MsgService {
         1. 优先根据知识库内容回答
         2. 不要编造知识库中不存在的信息
         3. 如果知识库中没有相关内容，请明确告诉用户
-        """.formatted(context, msgDTO.getText());
+        4. 可结合历史对话保持上下文连贯
+        """.formatted(history.isBlank() ? "（暂无历史对话）" : history, context, msgDTO.getText());
         ChatResponse result =  chatClient
                 .prompt() //开启一次新的请求构建
                 .user(prompt) //设置这次请求里的 user 消息
@@ -113,13 +125,12 @@ public class MsgServiceImpl implements MsgService {
 
     @Override
     public Boolean creAssistantMsgService(Long convId, MsgDTO msgDTOm, List<Document> documents, ChatResponse result) {
-        List<Message.RefChunk> list = documents.stream().map(doc ->{
-            Map<String, Object> Metadata = doc.getMetadata();
-            DocumentChunk docChunk =  docChunkMapper.selectByVectorId((String)Metadata.get("vectorId"));
-            Message.RefChunk refChunk = new Message.RefChunk();
-            BeanUtils.copyProperties(docChunk, refChunk);
-            return refChunk;
-        }).toList();
+        List<Message.RefChunk> list = new ArrayList<>();
+        if (documents != null) {
+            for (Document doc : documents) {
+                list.add(toRefChunk(doc));
+            }
+        }
         Message message = Message.builder()
                 .conversationId(convId)
                 .role("assistant")
@@ -143,5 +154,69 @@ public class MsgServiceImpl implements MsgService {
                 .build();
         msgMapper.insert(message);
         return true;
+    }
+
+    private String buildHistoryPrompt(Long convId) {
+        List<Message> history = msgMapper.selectByAndConvId(convId);
+        if (history == null || history.size() <= 1) {
+            return "";
+        }
+        int end = history.size() - 1;
+        int start = Math.max(0, end - HISTORY_LIMIT);
+        return history.subList(start, end).stream()
+                .map(msg -> (msg.getRole() == null ? "unknown" : msg.getRole()) + ": " + Objects.toString(msg.getContent(), ""))
+                .collect(Collectors.joining("\n"));
+    }
+
+    private Message.RefChunk toRefChunk(Document doc) {
+        Message.RefChunk refChunk = new Message.RefChunk();
+        Map<String, Object> metadata = doc.getMetadata();
+        String vectorId = metadata == null ? null : asString(metadata.get("vectorId"));
+        if (vectorId != null) {
+            DocumentChunk docChunk = docChunkMapper.selectByVectorId(vectorId);
+            if (docChunk != null) {
+                BeanUtils.copyProperties(docChunk, refChunk);
+                return refChunk;
+            }
+        }
+        if (metadata != null) {
+            refChunk.setVectorId(vectorId);
+            refChunk.setDocumentId(asLong(metadata.get("documentId")));
+            refChunk.setChunkIndex(asInteger(metadata.get("chunkIndex")));
+        }
+        refChunk.setContent(doc.getText());
+        return refChunk;
+    }
+
+    private String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private Long asLong(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(String.valueOf(value));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Integer asInteger(Object value) {
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(String.valueOf(value));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

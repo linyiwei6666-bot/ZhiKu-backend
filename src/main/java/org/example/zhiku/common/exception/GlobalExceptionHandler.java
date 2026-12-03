@@ -4,11 +4,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.zhiku.common.enums.ErrorCode;
 import org.example.zhiku.common.result.Result;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @Slf4j
 @RestControllerAdvice
@@ -17,7 +22,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Result<?>> handleBusinessException(BusinessException e){
         log.warn("业务异常：code={}, message={}", e.getCode(), e.getMessage());
-        return ResponseEntity.badRequest().body(Result.fail(e.getCode(), e.getMessage()));
+        HttpStatus status = (e.getCode() == ErrorCode.UNAUTHORIZED.getCode()
+                || e.getCode() == ErrorCode.INVALID.getCode())
+                ? HttpStatus.UNAUTHORIZED
+                : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(status).body(Result.fail(e.getCode(), e.getMessage()));
+    }
+
+    @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
+    public ResponseEntity<Result<?>> handleValidException(Exception e){
+        FieldError fieldError = null;
+        if (e instanceof MethodArgumentNotValidException validException) {
+            fieldError = validException.getBindingResult().getFieldError();
+        } else if (e instanceof BindException bindException) {
+            fieldError = bindException.getBindingResult().getFieldError();
+        }
+        String message = fieldError != null && fieldError.getDefaultMessage() != null
+                ? fieldError.getDefaultMessage()
+                : ErrorCode.PARAM_ERROR.getMessage();
+        return ResponseEntity.badRequest().body(Result.fail(ErrorCode.PARAM_ERROR.getCode(), message));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Result<?>> handleMaxUpload(MaxUploadSizeExceededException e) {
+        return ResponseEntity.badRequest().body(Result.fail(
+                ErrorCode.DOCUMENT_TOO_LARGE.getCode(), ErrorCode.DOCUMENT_TOO_LARGE.getMessage()));
     }
 
     @ExceptionHandler(DataAccessException.class)
