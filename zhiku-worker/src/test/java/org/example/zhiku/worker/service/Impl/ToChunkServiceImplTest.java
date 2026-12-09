@@ -6,7 +6,7 @@ import org.example.zhiku.common.enums.ErrorCode;
 import org.example.zhiku.common.exception.BusinessException;
 import org.example.zhiku.common.dao.DocMapper;
 import org.example.zhiku.common.entity.Document;
-import org.example.zhiku.worker.mq.producter.ChunkProducer;
+import org.example.zhiku.worker.mq.producer.ChunkProducer;
 import org.example.zhiku.common.service.FileStorageService;
 import org.example.zhiku.common.utils.FileUtil;
 import org.junit.jupiter.api.BeforeEach;

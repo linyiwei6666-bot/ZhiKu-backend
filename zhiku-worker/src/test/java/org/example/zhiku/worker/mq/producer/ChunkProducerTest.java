@@ -1,4 +1,4 @@
-package org.example.zhiku.worker.mq.producter;
+package org.example.zhiku.worker.mq.producer;
 
 import org.example.zhiku.common.DTO.ChunkMsgDTO;
 import org.example.zhiku.common.exception.BusinessException;
