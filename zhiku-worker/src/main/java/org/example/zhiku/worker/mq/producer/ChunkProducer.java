@@ -1,4 +1,4 @@
-package org.example.zhiku.worker.mq.producter;
+package org.example.zhiku.worker.mq.producer;
 
 import jakarta.annotation.Resource;
 import org.example.zhiku.common.DTO.ChunkMsgDTO;
