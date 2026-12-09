@@ -1,0 +1,128 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: zhiku-backend
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    compatibility-verifier:  #版本检测
+      enabled: false
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  datasource:
+    username: root
+    password: ${MYSQL_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/ZhiKu_db?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf-8
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 5000ms
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /ZhiKu
+    #发送时等交换机确认
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true            # 是否开启重试，默认 false
+          initial-interval: 2000ms # 第一次重试前的等待时间
+          multiplier: 2            # 每次重试间隔的倍数（指数退避）
+          max-interval: 10000ms    # 重试间隔的上限（防止间隔无限变大）
+          max-retries: 3           # 最多重试几次（不含第一次消费）
+  ai:
+    model:
+      embedding: ollama
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        model: bge-m3
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY}
+      chat:
+        model: deepseek-chat
+    vectorstore:
+      qdrant:
+        host: localhost
+        port: 6334
+        collection-name: zhiku
+        use-tls: false
+        initialize-schema: true
+  autoconfigure:
+# 排除 Ollama 的 Chat 自动配置，保留 Ollama 的 Embedding 自动配置
+    exclude:
+      - org.springframework.ai.model.ollama.autoconfigure.OllamaChatAutoConfiguration
+mybatis-plus:
+  # 实体类扫描包，方便日志/打印时显示简化的类名
+  type-aliases-package: org.example.zhiku.common.entity
+  configuration:
+    # 下划线转驼峰：数据库字段knowledge_base_id自动映射成Java的knowledgeBaseId
+    map-underscore-to-camel-case: true
+    # 开发阶段建议开，SQL打印到控制台，方便调试；上线前记得关掉或改成debug级别
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+  global-config:
+    db-config:
+      # 主键生成策略，配合我们表里用的BIGINT AUTO_INCREMENT
+      id-type: auto
+
+logging:
+  level:
+    com.zhiku.mapper: WARN
+    org.apache.ibatis: WARN
+    org.mybatis.spring: WARN
+    com.baomidou.mybatisplus: WARN
+
+minio:
+  endpoint: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket: zhiku
+
+zhiku:
+  jwt:
+    secret: ${JWT_SECRET}
+    # 登录有效期 2 小时。Redis 中的 token TTL 与此对齐，避免 JWT 已过期但 Redis 仍保留 7 天。
+    ttl: 7200000
+  redis:
+    expire-days: 7
+  rabbitmq:
+    document-queue-name: document.queue
+    document-exchange-name: document.exchange
+    document-dlx-name: document.dlx
+    document-dlq-name: document.dlq
+    chunk-queue-name: chunk.queue
+    chunk-exchange-name: chunk.exchange
+    chunk-dlx-name: chunk.dlx
+    chunk-dlq-name: chunk.dlq
+    delete-queue-name: delete.queue
+    delete-exchange-name: delete.exchange
+    delete-dlx-name: delete.dlx
+    delete-dlq-name: delete.dlq
+  outbox:
+    max-retry: 8
+    batch-size: 20
+  upload:
+    max-file-size: 52428800
+  chunk:
+    chunk-size: 600
+    overlap: 80
+
+
+file:
+  storage:
+    base_path: H:\Project\ZhiKu

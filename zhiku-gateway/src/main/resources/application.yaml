@@ -1,0 +1,32 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: zhiku-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    compatibility-verifier:
+      enabled: false
+    gateway:
+      server:
+        webflux:
+          globalcors:  #跨域配置
+            cors-configurations:
+              '[/**]':  #规定匹配的路径
+                allowedOriginPatterns: "*"  #规定哪些前端来源可以访问
+                allowedMethods:  #列出浏览器允许对这个接口发出的 HTTP 方法
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"  #允许请求里带任意自定义头。
+                allowCredentials: true  #表示允许浏览器带上凭证
+          routes:
+            - id: zhiku-backend  #规则名称
+              uri: lb://zhiku-backend  #转发目标
+              predicates:  #匹配条件
+                - Path=/**
